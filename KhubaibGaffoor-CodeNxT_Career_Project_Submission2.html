@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Career Arcade – Neon Quest</title>
+
+  <!-- Google arcade font -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- NEON ARCADE THEME ---------- */
+    :root{
+      --bg:#010409;
+      --glow1:#ff00ff;
+      --glow2:#00ffff;
+      --glow3:#39ff14;
+      --text:#e6edf3;
+      --muted:#8b949e;
+      --radius:0;
+      --blur:0 0 5px,0 0 10px,0 0 20px;
+      --shadow1:text-shadow:var(--blur),var(--glow1);
+      --shadow2:text-shadow:var(--blur),var(--glow2);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      background:var(--bg);
+      color:var(--text);
+      font-family:'Press Start 2P',cursive;
+      font-size:14px;
+      line-height:1.6;
+      cursor:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect x="2" y="2" width="16" height="16" fill="%23ff00ff"/></svg>'),auto;
+    }
+    h1,h2,h3{letter-spacing:2px}
+    h1{--shadow1}
+    a{color:var(--glow2);text-decoration:none}
+    button{
+      font-family:inherit;
+      font-size:12px;
+      border:2px solid var(--glow1);
+      background:transparent;
+      color:var(--glow1);
+      padding:0.6rem 1.2rem;
+      cursor:pointer;
+      text-transform:uppercase;
+      transition:all .2s ease;
+      box-shadow:0 0 5px var(--glow1),inset 0 0 5px var(--glow1);
+    }
+    button:hover{
+      background:var(--glow1);
+      color:var(--bg);
+      box-shadow:0 0 15px var(--glow1),inset 0 0 15px var(--glow1);
+    }
+    input[type="text"],input[type="email"],input[type="password"]{
+      width:100%;
+      padding:0.5rem;
+      border:1px solid var(--glow2);
+      background:rgba(0,255,255,.05);
+      color:var(--text);
+      margin-top:0.5rem;
+    }
+    label{cursor:pointer;display:block;margin:.5rem 0}
+    input[type="radio"],
+    input[type="checkbox"]{accent-color:var(--glow3);margin-right:8px}
+
+    /* ---------- LAYOUT ---------- */
+    .page{display:none;min-height:100vh;padding:2rem}
+    .page.active{display:block}
+    .container{max-width:900px;margin:auto}
+    .grid{display:grid;gap:1.5rem}
+    .quiz-options{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    .result-cards{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+    .card{
+      border:1px solid var(--glow2);
+      padding:1.5rem;
+      background:rgba(0,255,255,.05);
+      box-shadow:0 0 10px var(--glow2);
+      transition:transform .2s;
+    }
+    .card:hover{transform:translateY(-4px)}
+    .nav{
+      display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;align-items:center;
+    }
+    .nav h1{flex:1}
+    .filter-bar{
+      display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;
+    }
+    .filter-bar input{flex:1 1 250px}
+    .tag{
+      display:inline-block;padding:4px 8px;font-size:10px;margin:4px 4px 0 0;
+      border:1px solid var(--glow3);color:var(--glow3);
+    }
+    footer{
+      text-align:center;margin-top:3rem;font-size:10px;color:var(--muted);
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media(max-width:600px){
+      body{font-size:12px}
+      h1{font-size:18px}
+      button{width:100%}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================
+       NAV (persistent across pages)
+  =========================================================== -->
+  <div class="nav container">
+    <h1 style="--shadow2">Career Arcade</h1>
+    <div>
+      <button id="toQuizBtn">Quiz</button>
+      <button id="toResultsBtn">Results</button>
+      <button id="toProfileBtn">Profile</button>
+    </div>
+  </div>
+
+  <!-- ==========================================================
+       1) WELCOME / LANDING
+  =========================================================== -->
+  <section id="welcomePage" class="page active">
+    <div class="container flow">
+      <p>Tired of feeling stuck in your career?Let us help you find your way!
+	  Our interactive tools and expert advice will guide you to your dream job.</P>
+	   <!-- ==========================================================
+       
+  =========================================================== -->
+	  <h2 style="--shadow1">Insert Coin & Find Your Future</h2>
+      <p>Answer 7 neon questions & get career paths in a retro flash.</p>
+      <button id="startBtn">Start Your Quest</button>
+     <!-- ==========================================================
+       
+  =========================================================== -->
+	<p>Explore.Discover.Conquer</p>
+	
+	</div>
+  </section>
+
+  <!-- ==========================================================
+       2) QUIZ
+  =========================================================== -->
+  <section id="quizPage" class="page">
+    <div class="container">
+      <h2 style="--shadow2">Question <span id="qNum">1</span> / 7</h2>
+      <div id="quizBox" class="grid quiz-options"></div>
+      <div class="flow" style="margin-top:2rem">
+        <button id="prevQBtn">Prev</button>
+        <button id="nextQBtn">Next</button>
+        <button id="finishBtn" hidden>Finish</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       3) RESULTS + REAL-TIME FILTER
+  =========================================================== -->
+  <section id="resultsPage" class="page">
+    <div class="container">
+      <h2 style="--shadow1">Your Neon Paths</h2>
+      <div class="filter-bar">
+        <input id="searchInput" type="text" placeholder="Search careers…">
+        <select id="filterSelect">
+          <option value="">All tags</option>
+        </select>
+      </div>
+      <div id="resultsGrid" class="grid result-cards"></div>
+      <div style="margin-top:2rem">
+        <button id="retakeBtn">Retake</button>
+        <button id="pdfBtn">Download PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       4) OPTIONAL USER PROFILE
+  =========================================================== -->
+  <section id="profilePage" class="page">
+    <div class="container" style="max-width:500px">
+      <h2 style="--shadow2">Player Profile</h2>
+      <p>Sign in to save your quest history.</p>
+      <div id="profileBox">
+        <input id="emailIn" type="email" placeholder="Email">
+        <input id="passIn" type="password" placeholder="Password">
+        <button id="signInBtn">Sign In / Up</button>
+        <button id="signOutBtn" hidden>Sign Out</button>
+      </div>
+      <p id="profileMsg"></p>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       FOOTER
+  =========================================================== -->
+  <footer class="container">
+    Built with pure neon code • <a href="https://github.com/yourusername/career-arcade" target="_blank">GitHub</a>
+  </footer>
+
+  <!-- ==========================================================
+       FIREBASE (optional)
+  =========================================================== -->
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <!-- ==========================================================
+       MAIN LOGIC
+  =========================================================== -->
+  <script>
+  /* -------------------------------------------------------
+     CONFIG – CHANGE ONLY HERE
+  ------------------------------------------------------- */
+  const OPENAI_KEY = "YOUR_OPENAI_KEY";   // ← free tier
+  const FIREBASE_CFG = null;  // or your firebase config object
+
+  /* -------------------------------------------------------
+     QUIZ DATA
+  ------------------------------------------------------- */
+  const QUIZ = [
+    {id:"subjects",  q:"Which subjects make you buzz?", type:"check", opts:["Math","Physics","Chemistry","Biology","CS","Art","Music","Literature","History","PE"]},
+    {id:"play",      q:"What do you play at hobbies?",  type:"check", opts:["Build stuff","Draw","Write","Help people","Solve puzzles","Sports","Photos","Code","Cook","Read"]},
+    {id:"place",     q:"Dream workplace vibe?",          type:"radio",opts:["Quiet office","Loud hospital","Outdoors","Lab","Studio","Remote"]},
+    {id:"team",      q:"Team size preference?",          type:"radio",opts:["Solo","Small squad","Big crew"]},
+    {id:"money",     q:"Salary vs passion?",             type:"radio",opts:["High salary","Creative freedom","Helping others","Job security","Travel"]},
+    {id:"hours",     q:"Work hours?",                    type:"radio",opts:["9-5","Flexible","Night owl","Whenever"]},
+    {id:"superpower",q:"Pick a neon superpower",         type:"radio",opts:["Lightning focus","Creative burst","Empathy beam","Logic laser","Endless energy"]}
+  ];
+
+  /* -------------------------------------------------------
+     STATE
+  ------------------------------------------------------- */
+  let step = 0;
+  const ans = {}; // {subject:[],play:[],…}
+  let careers = []; // from openai
+  let allTags = [];
+
+  /* -------------------------------------------------------
+     ROUTER (tiny)
+  ------------------------------------------------------- */
+  const pages = {
+    welcome: document.getElementById("welcomePage"),
+    quiz:    document.getElementById("quizPage"),
+    results: document.getElementById("resultsPage"),
+    profile: document.getElementById("profilePage")
+  };
+  function goPage(name){
+    Object.values(pages).forEach(p=>p.classList.remove("active"));
+    pages[name].classList.add("active");
+    if(name==="results") renderResults();
+  }
+  document.getElementById("toQuizBtn").onclick    =()=> goPage("quiz");
+  document.getElementById("toResultsBtn").onclick =()=> goPage("results");
+  document.getElementById("toProfileBtn").onclick =()=> goPage("profile");
+  document.getElementById("startBtn").onclick     =()=> goPage("quiz");
+
+  /* -------------------------------------------------------
+     QUIZ ENGINE
+  ------------------------------------------------------- */
+  const qBox = document.getElementById("quizBox");
+  const qNum = document.getElementById("qNum");
+  function drawQ(){
+    const Q = QUIZ[step];
+    qNum.textContent = step+1;
+    let html = `<h3>${Q.q}</h3>`;
+    Q.opts.forEach(o=>{
+      const id =`opt_${o.replace(/\s/g,"")}`;
+      html += `
+        <label>
+          <input type="${Q.type==="check"?"checkbox":"radio"}" name="${Q.id}" value="${o}" ${ans[Q.id]?.includes(o)?"checked":""}>
+          ${o}
+        </label>`;
+    });
+    qBox.innerHTML = html;
+    document.getElementById("prevQBtn").hidden = step===0;
+    document.getElementById("nextQBtn").hidden = step===QUIZ.length-1;
+    document.getElementById("finishBtn").hidden = step!==QUIZ.length-1;
+  }
+  document.getElementById("nextQBtn").onclick =()=>{ saveQ(); step++; drawQ(); };
+  document.getElementById("prevQBtn").onclick =()=>{ saveQ(); step--; drawQ(); };
+  document.getElementById("finishBtn").onclick=()=>{ saveQ(); finishQuiz(); };
+  function saveQ(){
+    const Q = QUIZ[step];
+    const selected = [...document.querySelectorAll(`input[name="${Q.id}"]:checked`)].map(i=>i.value);
+    ans[Q.id] = selected;
+  }
+  function finishQuiz(){
+    goPage("results");
+    loadCareers();
+  }
+  document.getElementById("retakeBtn").onclick=()=>{ step=0; Object.keys(ans).forEach(k=>delete ans[k]); careers=[]; goPage("quiz"); drawQ(); };
+
+  /* -------------------------------------------------------
+     OPENAI CALL
+  ------------------------------------------------------- */
+  async function loadCareers(){
+    const prompt = `You are a neon career advisor. Based on these answers suggest 6 specific careers (not generic) with a short description and why it fits. Return JSON array like [{title,desc,fit,tags[]},…].
+
+Subjects: ${ans.subjects.join(",")}
+Activities: ${ans.play.join(",")}
+Workplace: ${ans.place}
+Team: ${ans.team}
+Goal: ${ans.money}
+Hours: ${ans.hours}
+Superpower: ${ans.superpower}`;
+
+    const body = {
+      model:"gpt-3.5-turbo",
+      messages:[{role:"user",content:prompt}],
+      temperature:.7
+    };
+    try{
+      const r = await fetch("https://api.openai.com/v1/chat/completions",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":`Bearer ${OPENAI_KEY}`},
+        body:JSON.stringify(body)
+      });
+      const data = await r.json();
+      const raw = data.choices[0].message.content.replace(/```json|```/g,"").trim();
+      careers = JSON.parse(raw);
+      renderResults();
+    }catch(e){
+      console.error(e);
+      careers=[{title:"Error",desc:"Could not reach AI.",fit:"Check console.",tags:[]}];
+      renderResults();
+    }
+  }
+
+  /* -------------------------------------------------------
+     RESULTS + FILTER
+  ------------------------------------------------------- */
+  const resultsGrid = document.getElementById("resultsGrid");
+  const searchInput = document.getElementById("searchInput");
+  const filterSelect = document.getElementById("filterSelect");
+  function renderResults(){
+    // build tag list
+    allTags = [...new Set(careers.flatMap(c=>c.tags||[]))];
+    filterSelect.innerHTML = '<option value="">All tags</option>'+
+      allTags.map(t=>`<option value="${t}">${t}</option>`).join("");
+    // display
+    const q = searchInput.value.toLowerCase();
+    const tag = filterSelect.value;
+    const html = careers.filter(c=>{
+      const matchSearch = c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q);
+      const matchTag = !tag || (c.tags||[]).includes(tag);
+      return matchSearch && matchTag;
+    }).map(c=>`
+      <div class="card">
+        <h4 style="color:var(--glow1)">${c.title}</h4>
+        <p>${c.desc}</p>
+        <p><em>${c.fit}</em></p>
+        <div>${(c.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+      </div>`).join("");
+    resultsGrid.innerHTML = html || "<p>No matches.</p>";
+  }
+  searchInput.oninput = renderResults;
+  filterSelect.onchange = renderResults;
+
+  /* -------------------------------------------------------
+     PDF DOWNLOAD
+  ------------------------------------------------------- */
+  document.getElementById("pdfBtn").onclick = ()=>{
+    import("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.es.min.js").then(module=>{
+      const {jsPDF} = module.default;
+      const doc = new jsPDF();
+      doc.setFontSize(10);
+      doc.text("Career Arcade – My Neon Paths",20,20);
+      let y=30;
+      careers.forEach((c,i)=>{
+        doc.setFont(undefined,"bold");
+        doc.text(`${i+1}. ${c.title}`,20,y);
+        y+=8;
+        doc.setFont(undefined,"normal");
+        doc.text(doc.splitTextToSize(c.desc,170),20,y);
+        y+=14;
+        doc.text(doc.splitTextToSize(c.fit,170),20,y);
+        y+=14;
+      });
+      doc.save("CareerArcade_Results.pdf");
+    });
+  };
+
+  /* -------------------------------------------------------
+     FIREBASE PROFILE (optional)
+  ------------------------------------------------------- */
+  let fb,db,user;
+  if(FIREBASE_CFG){
+    fb=firebase.initializeApp(FIREBASE_CFG);
+    db=firebase.firestore();
+    firebase.auth().onAuthStateChanged(u=>{
+      user=u;
+      document.getElementById("profileMsg").textContent = user?`Signed in as ${user.email}`:"";
+      document.getElementById("signInBtn").hidden=!!user;
+      document.getElementById("signOutBtn").hidden=!user;
+    });
+    document.getElementById("signInBtn").onclick=async()=>{
+      const email=document.getElementById("emailIn").value;
+      const pass=document.getElementById("passIn").value;
+      try{
+        await firebase.auth().createUserWithEmailAndPassword(email,pass).catch(()=>
+          firebase.auth().signInWithEmailAndPassword(email,pass));
+        await db.collection("quests").doc(firebase.auth().currentUser.uid).set({ans,careers,date:new Date()},{merge:true});
+        document.getElementById("profileMsg").textContent="Saved!";
+      }catch(e){alert(e.message)}
+    };
+    document.getElementById("signOutBtn").onclick=()=>firebase.auth().signOut();
+  }
+
+  /* -------------------------------------------------------
+     INIT
+  ------------------------------------------------------- */
+  drawQ();
+  </script>
+</body>
+</html>
